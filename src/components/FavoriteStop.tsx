@@ -2,12 +2,12 @@ import {View, Pressable, StyleSheet} from "react-native";
 import ThemedText from "./ThemedText";
 import ThemedView from "./ThemedView";
 
-type FavoritedStopProps = {
+type FavoriteStopProps = {
     stop: { name: string, favorited: boolean, id: string },
     onFavorite(): void
 }
 
-function FavoritedStop({ stop, onFavorite }: FavoritedStopProps) {
+function FavoriteStop({ stop, onFavorite }: FavoriteStopProps) {
     return(
         <ThemedView style={styles.card}>
             <Pressable style={styles.subcard} onPress={onFavorite}>
@@ -55,4 +55,4 @@ const styles = StyleSheet.create({
         alignSelf: 'flex-end',
     },
 });
-export default FavoritedStop;
+export default FavoriteStop;

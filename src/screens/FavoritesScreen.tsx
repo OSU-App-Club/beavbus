@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FlatList, StyleSheet } from "react-native";
-import FavoritedStop from "../components/FavoritedStop";
+import FavoriteStop from "../components/FavoriteStop";
 import ThemedText from "../components/ThemedText";
 import ThemedView from "../components/ThemedView";
 
@@ -44,7 +44,7 @@ export default function FavoritesScreen() {
         data={favoritedStops}
         keyExtractor={(stop) => stop.id}
         renderItem={({ item }) => (
-          <FavoritedStop stop={item} onFavorite={() => favoriteStop(item.id)} />
+          <FavoriteStop stop={item} onFavorite={() => favoriteStop(item.id)} />
         )}
       />
     </ThemedView>
