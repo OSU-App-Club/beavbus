@@ -94,36 +94,47 @@ export function getCTSBusRoutes(): RoutesResult {
             const response = await fetch(
                 "https://corvallisbuswest.azurewebsites.net/api/static/",
             );
-
-            const data = await response.json();
-
-            const parsedRoutes: Route[] = [];
-            const routesObj = data.routes;
-
-            for (const key in routesObj) {
-                if (routesObj.hasOwnProperty(key)) {
-                    const rawRoute = routesObj[key];
-
-                    const route: Route = {
-                        Description: `Route ${rawRoute.routeNo}`,
-                        ETATypeID: parseInt(rawRoute.routeNo, 10) || 0,
-                        MapLatitude: 0,
-                        MapLongitude: 0,
-                        MapLineColor: `#${rawRoute.color}`,
-                        StopTimesPDFLink: rawRoute.url,
-                        Stops: [],
-                        EncodedPolyline: rawRoute.polyline,
-                        linePoints: rawRoute.polyline
-                            ? decodePolyline(rawRoute.polyline)
-                            : [],
-                    };
-
-                    parsedRoutes.push(route);
-                }
+            if (!response.ok) {
+              throw new Error(`CTS routes failed to fetch, response status: ${response.status}`);
             }
+          
+            let data;
+          
+            try {
+              data = await response.json();
+            } catch (err) {
+              throw new Error('CTS routes response not valid JSON')
+            }
+          
+          const parsedRoutes: Route[] = [];
+          const routesObj = data.routes;
+          try {
+            for (const key in routesObj) {
+              if (routesObj.hasOwnProperty(key)) {
+                const rawRoute = routesObj[key];
 
+                const route: Route = {
+                  Description: `Route ${rawRoute.routeNo}`,
+                  ETATypeID: parseInt(rawRoute.routeNo, 10) || 0,
+                  MapLatitude: 0,
+                  MapLongitude: 0,
+                  MapLineColor: `#${rawRoute.color}`,
+                  StopTimesPDFLink: rawRoute.url,
+                  Stops: [],
+                  EncodedPolyline: rawRoute.polyline,
+                  linePoints: rawRoute.polyline
+                    ? decodePolyline(rawRoute.polyline)
+                    : [],
+                };
+
+                parsedRoutes.push(route);
+              }
+            }
+          } catch (err) {
+              throw new Error(`CTS routes failed to parse JSON: ${err instanceof Error ? err.message : err}`);
+          }
             setRoutes(parsedRoutes);
-        } catch (err) {
+        } catch (err) { 
             setError(
                 err instanceof Error ? err.message : "Failed to get location",
             );
@@ -157,16 +168,30 @@ export function getBeavBusRoutes(): RoutesResult {
             const res = await fetch(
                 `${BASE_URL}/Services/JSONPRelay.svc/GetRoutesForMapWithScheduleWithEncodedLine?apiKey=${process.env.EXPO_PUBLIC_BEAV_BUS_API_KEY}`,
             );
-
-            const data: Route[] = await res.json();
-
-            const routesWithLines = data.map((route) => ({
+          
+            if (!res.ok) {
+                throw new Error(`Beavbus Routes failed to fetch, response status: ${res.status}`);
+            }
+  
+            let data: Route[];
+            try {
+                data = await res.json();
+            } catch (err) {
+                throw new Error(`Beavbus routes response not valid JSON`);
+            }
+          
+            let routesWithLines;
+            try {
+               routesWithLines = data.map((route) => ({
                 ...route,
                 linePoints: route.EncodedPolyline
-                    ? decodePolyline(route.EncodedPolyline)
-                    : [],
-            }));
-
+                  ? decodePolyline(route.EncodedPolyline)
+                  : [],
+              }));
+            } catch (err) {
+                throw new Error(`Beavbus failed to parse JSON: ${err instanceof Error ? err.message : err}`);
+            }
+          
             setRoutes(routesWithLines);
         } catch (err) {
             setError(
@@ -209,9 +234,17 @@ export function getBeavBusVehiclePositions(): BeavBusVehiclePositionsResult {
             const res = await fetch(
                 `${BASE_URL}/Services/JSONPRelay.svc/GetMapVehiclePoints?apiKey=${process.env.EXPO_PUBLIC_BEAV_BUS_API_KEY}`,
             );
-
-            const data: Vehicle[] = await res.json();
-
+          
+            if (!res.ok) {
+                throw new Error(`BeavBus Vehicle locations failed to fetch, status: ${res.status}`);
+            }
+          
+            let data: Vehicle[]
+            try {
+                data = await res.json();
+            } catch (err) {
+                throw new Error(`BeavBus Vehicle locations not valid JSON`);
+            }
             setVehicles(data);
         } catch (err) {
             setError(
@@ -254,25 +287,37 @@ export function getCTSVehiclePositions(): CTSVehiclePositionsResult {
             const res = await fetch(
                 `${CTS_BASE_URL}/api/positions`,
             );
-
-            const d = await res.json();
-            const data: Vehicle[] = [];
-            for (const bus of d) {
-                let v: Vehicle = {
-                    VehicleID: +bus.id,
-                    RouteID: bus.label,
-                    Seconds: 0,
-                    Name: "",
-                    GroundSpeed: bus.speed,
-                    IsDelayed: false,
-                    IsOnRoute: false,
-                    Latitude: bus.latitude,
-                    Longitude: bus.longitude,
-                    FromService: "CTS"
-                }
-                data.push(v);
+          
+            if (!res.ok) {
+                throw new Error(`CTS Vehicle Positions failed to fetch, response status: ${res.status}`);
             }
 
+            let d; 
+            try {
+              d = await res.json();
+            } catch (err) {
+              throw new Error(`CTS Vehicle positions not valid JSON`);
+            }
+            let data: Vehicle[] = []; 
+            try {
+              for (const bus of d) {
+                let v: Vehicle = {
+                  VehicleID: +bus.id,
+                  RouteID: bus.label,
+                  Seconds: 0,
+                  Name: "",
+                  GroundSpeed: bus.speed,
+                  IsDelayed: false,
+                  IsOnRoute: false,
+                  Latitude: bus.latitude,
+                  Longitude: bus.longitude,
+                  FromService: "CTS"
+                }
+                data.push(v);
+              }
+            } catch (err) {
+              throw new Error(`CTS Vehicle postions failed to parse: ${err instanceof Error ? err.message : err}`);
+            }
             setVehicles(data);
         } catch (err) {
             setError(
